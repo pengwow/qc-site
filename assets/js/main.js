@@ -8,6 +8,8 @@ import { initI18n } from './i18n.js';
 import { initMobileMenu } from './mobile-menu.js';
 import { initSmoothScroll } from './smooth-scroll.js';
 import { initScrollAnimations } from './scroll-animations.js';
+import { initShowcase } from './screenshots-showcase.js';
+import { initScrollProgress, initHeroParallax } from './motion.js';
 
 /**
  * Initialize all frontend functionality
@@ -36,6 +38,13 @@ function init() {
   
   // Initialize scroll animations
   initScrollAnimations();
+
+  // Initialize screenshots showcase (tab switching + auto rotate)
+  initShowcase();
+
+  // Top reading progress bar + hero mouse parallax
+  initScrollProgress();
+  initHeroParallax();
 }
 
 // Initialize when DOM is ready

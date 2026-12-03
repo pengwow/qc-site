@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>QuantCell - AI-Native Quantitative Trading System</title>
-  <meta name="description" content="QuantCell is an AI-native quantitative trading system powered by the axon-quant Rust engine. Generate strategies from natural language, run event-driven backtests, train RL agents, and deploy to live trading.">
+  <meta name="description" content="QuantCell is an AI-native quantitative trading system powered by a Rust trading engine. Generate strategies from natural language, run event-driven backtests, train RL agents, and deploy to live trading.">
   
   <!-- Favicon - SVG Logo -->
   <link rel="icon" type="image/svg+xml" href="assets/images/logo.svg">
@@ -134,6 +134,57 @@
     .glow {
       box-shadow: 0 0 20px rgba(14, 165, 233, 0.3), 0 0 40px rgba(139, 92, 246, 0.2);
     }
+
+    /* Scroll Reveal（motion-lab: blur-in）：JS（scroll-animations.js）进视口后补 animate-fade-in 类。
+       模糊→清晰 + 上滑双重质感；初始态放这里而不是 Tailwind config，方便统一处理 reduced-motion 兜底。
+       stagger 由 JS setTimeout 控制（而非 transition-delay），避免进场延迟拖慢 hover 反馈 */
+    .reveal {
+      opacity: 0;
+      transform: translateY(24px);
+      filter: blur(6px);
+      transition: opacity 0.7s ease-out, transform 0.7s ease-out, filter 0.7s ease-out;
+    }
+    .reveal.animate-fade-in {
+      opacity: 1;
+      transform: translateY(0);
+      filter: blur(0);
+    }
+
+    /* Hero 进场 stagger（纯 CSS，加载即播一次） */
+    @keyframes hero-in {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .hero-reveal > * {
+      animation: hero-in 0.7s ease-out both;
+    }
+    .hero-reveal > *:nth-child(2) { animation-delay: 0.08s; }
+    .hero-reveal > *:nth-child(3) { animation-delay: 0.16s; }
+    .hero-reveal > *:nth-child(4) { animation-delay: 0.24s; }
+    .hero-reveal > *:nth-child(5) { animation-delay: 0.32s; }
+    .hero-reveal-item {
+      animation: hero-in 0.8s ease-out both;
+      animation-delay: var(--hero-delay, 0.2s);
+    }
+
+    /* 无障碍：用户偏好减少动效时，全部动画直接呈现终态 */
+    @media (prefers-reduced-motion: reduce) {
+      .reveal,
+      .feature-card {
+        opacity: 1;
+        transform: none;
+        filter: none;
+        transition: none;
+      }
+      .hero-reveal > *,
+      .hero-reveal-item {
+        animation: none;
+      }
+      [data-parallax-depth] {
+        transition: none;
+        translate: 0 0 !important;
+      }
+    }
     
     /* Code Block Styling：颜色全部走 CSS 变量，浅/深主题只改变量，避免写死深色 */
     :root {
@@ -203,13 +254,50 @@
     .code-block .code-content.text-slate-300 { color: var(--code-fg); }
     .code-header .text-slate-400 { color: var(--code-muted); }
     
-    /* Feature Card Hover */
+    /* Feature Card：进场（blur-in + 上滑）与 hover（hover-lift）分离定义，
+       transform 过渡取 0.35s 兼顾两者；hover 阴影/描边补齐 hover-lift 质感 */
     .feature-card {
-      transition: all 0.3s ease;
+      opacity: 0;
+      transform: translateY(24px);
+      filter: blur(6px);
+      transition: opacity 0.7s ease-out, transform 0.35s ease, filter 0.7s ease-out,
+                  box-shadow 0.35s ease, border-color 0.35s ease;
     }
-    .feature-card:hover {
+    .feature-card.animate-fade-in {
+      opacity: 1;
+      transform: translateY(0);
+      filter: blur(0);
+    }
+    .feature-card.animate-fade-in:hover {
       transform: translateY(-8px);
+      box-shadow: 0 20px 40px -12px rgba(14, 165, 233, 0.22);
+      border-color: rgba(14, 165, 233, 0.45);
     }
+
+    /* Hero 鼠标视差（motion-lab: parallax-mouse）：走独立 translate 属性，
+       不碰 transform，避免与 animate-float / hero-in 的 keyframes fill 冲突 */
+    [data-parallax-depth] {
+      transition: translate 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: translate;
+    }
+
+    /* 导航链接下划线画出（motion-lab: underline-draw） */
+    #navLinks > a { position: relative; }
+    #navLinks > a::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -6px;
+      height: 2px;
+      border-radius: 2px;
+      background: #0ea5e9;
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.3s ease-out;
+    }
+    #navLinks > a:hover::after,
+    #navLinks > a:focus-visible::after { transform: scaleX(1); }
     
     /* Smooth Theme Transition */
     body, .glass, .card {
@@ -218,7 +306,12 @@
   </style>
 </head>
 <body class="font-sans antialiased bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-  
+
+  <!-- 顶部阅读进度条（motion-lab: scroll-progress） -->
+  <div class="fixed top-0 left-0 right-0 z-[60] h-0.5 pointer-events-none" aria-hidden="true">
+    <div id="scrollProgressFill" class="h-full origin-left bg-gradient-to-r from-primary-500 to-accent-500" style="transform: scaleX(0);"></div>
+  </div>
+
   <!-- Navigation -->
   <nav class="fixed top-0 left-0 right-0 z-50 glass">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -238,21 +331,25 @@
         </a>
         
         <!-- Desktop Navigation -->
-        <div class="hidden md:flex items-center gap-6">
+        <div id="navLinks" class="hidden md:flex items-center gap-6">
           <a href="#features" class="text-sm font-medium text-slate-600 hover:text-primary-600 dark:text-slate-400 dark:hover:text-primary-400 transition-colors" data-i18n="nav.features">Features</a>
+          <a href="#screenshots" class="text-sm font-medium text-slate-600 hover:text-primary-600 dark:text-slate-400 dark:hover:text-primary-400 transition-colors" data-i18n="nav.screenshots">Screenshots</a>
           <a href="#architecture" class="text-sm font-medium text-slate-600 hover:text-primary-600 dark:text-slate-400 dark:hover:text-primary-400 transition-colors" data-i18n="nav.architecture">Architecture</a>
           <a href="#quick-start" class="text-sm font-medium text-slate-600 hover:text-primary-600 dark:text-slate-400 dark:hover:text-primary-400 transition-colors" data-i18n="nav.quickstart">Quick Start</a>
           <a href="https://demo.quantcell.top/chart" target="_blank" rel="noopener" class="text-sm font-medium text-slate-600 hover:text-primary-600 dark:text-slate-400 dark:hover:text-primary-400 transition-colors" data-i18n="nav.demo">Live Demo</a>
-          <a href="https://github.com/pengwow/quantcell" target="_blank" rel="noopener" class="text-sm font-medium text-slate-600 hover:text-primary-600 dark:text-slate-400 dark:hover:text-primary-400 transition-colors" data-i18n="nav.docs">Docs</a>
+          <a href="https://pengwow.github.io/QuantCell/" target="_blank" rel="noopener" class="text-sm font-medium text-slate-600 hover:text-primary-600 dark:text-slate-400 dark:hover:text-primary-400 transition-colors" data-i18n="nav.docs">Docs</a>
           <a href="download.html" class="text-sm font-medium text-slate-600 hover:text-primary-600 dark:text-slate-400 dark:hover:text-primary-400 transition-colors" data-i18n="nav.download">Download</a>
         </div>
         
         <!-- Right Actions -->
         <div class="flex items-center gap-3">
-          <!-- Language Toggle -->
-          <button id="langToggle" class="p-2 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors" aria-label="Toggle Language" data-i18n-attr="aria-label:nav.toggleLang">
-            <span class="text-sm font-medium">中文</span>
-          </button>
+          <!-- Language Toggle：图标 + 动态语言菜单（语言列表由 translations.json 推导，见 i18n.js） -->
+          <div class="relative">
+            <button id="langToggle" class="p-2 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors flex items-center justify-center" aria-haspopup="menu" aria-expanded="false" aria-label="Toggle Language" data-i18n-attr="aria-label:nav.toggleLang">
+              <i data-lucide="languages" class="w-5 h-5"></i>
+            </button>
+            <div id="langMenu" role="menu" aria-label="Language" class="hidden absolute right-0 top-full mt-2 w-36 rounded-xl glass shadow-lg py-1.5"></div>
+          </div>
           
           <!-- Theme Toggle -->
           <button id="themeToggle" class="p-2 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors" aria-label="Toggle Theme" data-i18n-attr="aria-label:nav.toggleTheme">
@@ -278,10 +375,11 @@
     <div id="mobileMenu" class="hidden md:hidden glass border-t border-slate-200 dark:border-slate-800">
       <div class="px-4 py-3 space-y-2">
         <a href="#features" class="block px-3 py-2 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors" data-i18n="nav.features">Features</a>
+        <a href="#screenshots" class="block px-3 py-2 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors" data-i18n="nav.screenshots">Screenshots</a>
         <a href="#architecture" class="block px-3 py-2 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors" data-i18n="nav.architecture">Architecture</a>
         <a href="#quick-start" class="block px-3 py-2 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors" data-i18n="nav.quickstart">Quick Start</a>
         <a href="https://demo.quantcell.top/chart" target="_blank" rel="noopener" class="block px-3 py-2 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors" data-i18n="nav.demo">Live Demo</a>
-        <a href="https://github.com/pengwow/quantcell" target="_blank" rel="noopener" class="block px-3 py-2 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors" data-i18n="nav.docs">Docs</a>
+        <a href="https://pengwow.github.io/QuantCell/" target="_blank" rel="noopener" class="block px-3 py-2 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors" data-i18n="nav.docs">Docs</a>
         <a href="download.html" class="block px-3 py-2 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors" data-i18n="nav.download">Download</a>
         <div class="pt-2 border-t border-slate-200 dark:border-slate-800">
           <a href="https://github.com/pengwow/quantcell" target="_blank" rel="noopener" class="flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-900 text-white dark:bg-white dark:text-slate-900">
@@ -294,7 +392,7 @@
   </nav>
 
   <!-- Hero Section -->
-  <section class="relative pt-32 pb-20 lg:pt-40 lg:pb-32 overflow-hidden">
+  <section id="hero" class="relative pt-32 pb-20 lg:pt-40 lg:pb-32 overflow-hidden">
     <!-- Background Decorations -->
     <div class="absolute inset-0 -z-10">
       <div class="absolute top-0 left-1/4 w-96 h-96 bg-primary-500/20 rounded-full blur-3xl"></div>
@@ -304,7 +402,7 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="grid lg:grid-cols-2 gap-12 items-center">
         <!-- Hero Content -->
-        <div class="space-y-8">
+        <div class="space-y-8 hero-reveal">
           <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary-100 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300 text-sm font-medium">
             <i data-lucide="sparkles" class="w-4 h-4"></i>
             <span data-i18n="hero.badge">AI-Native Quantitative Trading System</span>
@@ -316,7 +414,7 @@
           </h1>
 
           <p class="text-lg text-slate-600 dark:text-slate-400 max-w-xl" data-i18n="hero.description">
-            QuantCell is an AI-native quantitative trading system powered by the axon-quant Rust engine, with FastAPI and React/TypeScript. Describe strategies in natural language — AI generates the code, passes safety checks, and completes backtest verification, from idea to live deployment.
+            QuantCell is an AI-native quantitative trading system powered by a Rust trading engine, with FastAPI and React/TypeScript. Describe strategies in natural language — AI generates the code, passes safety checks, and completes backtest verification, from idea to live deployment.
           </p>
 
           <div class="flex flex-wrap gap-4">
@@ -337,7 +435,7 @@
         
         <!-- Hero Visual -->
         <div class="relative overflow-x-hidden sm:overflow-visible">
-          <div class="relative rounded-2xl overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-800">
+          <div class="relative rounded-2xl overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-800 hero-reveal-item" data-parallax-depth="0.5" style="--hero-delay:.25s">
             <div class="code-block">
             <div class="code-header">
               <div class="code-dot bg-red-500"></div>
@@ -354,20 +452,19 @@
           </div>
           
           <!-- Floating Elements -->
-          <div class="absolute -top-4 -right-4 p-4 rounded-xl glass shadow-lg animate-float hidden sm:block">
+          <div class="absolute -top-4 -right-4 p-4 rounded-xl glass shadow-lg animate-float hidden sm:block" data-parallax-depth="1.2">
             <div class="flex items-center gap-3">
               <div class="w-10 h-10 rounded-lg bg-primary-500/20 flex items-center justify-center">
                 <i data-lucide="zap" class="w-5 h-5 text-primary-500"></i>
               </div>
               <div>
-                <div class="text-xs text-slate-500 dark:text-slate-400" data-i18n="hero.badge.rust.title">Rust Core Engine</div>
-                <!-- 产品名不含版本号：axon-quant 迭代频繁，避免与实际依赖版本不一致 -->
-                <div class="text-sm font-bold text-slate-900 dark:text-white">axon-quant</div>
+                <!-- 内核表述不带产品名：统一以 Rust 内核展示 -->
+                <div class="text-sm font-bold text-slate-900 dark:text-white" data-i18n="hero.badge.rust.title">Rust Core Engine</div>
               </div>
             </div>
           </div>
 
-          <div class="absolute -bottom-4 -left-4 p-4 rounded-xl glass shadow-lg animate-float hidden sm:block" style="animation-delay: 2s;">
+          <div class="absolute -bottom-4 -left-4 p-4 rounded-xl glass shadow-lg animate-float hidden sm:block" data-parallax-depth="0.8" style="animation-delay: 2s;">
             <div class="flex items-center gap-3">
               <div class="w-10 h-10 rounded-lg bg-accent-500/20 flex items-center justify-center">
                 <i data-lucide="terminal" class="w-5 h-5 text-accent-500"></i>
@@ -386,7 +483,7 @@
   <!-- Features Section -->
   <section id="features" class="py-20 lg:py-32">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="text-center max-w-3xl mx-auto mb-16">
+      <div class="text-center max-w-3xl mx-auto mb-16 reveal">
         <h2 class="text-3xl sm:text-4xl font-bold mb-4" data-i18n="features.title">Everything for AI-Native Quant Trading</h2>
         <p class="text-lg text-slate-600 dark:text-slate-400" data-i18n="features.subtitle">From natural-language strategy ideas to Rust-powered backtesting and live deployment</p>
       </div>
@@ -433,7 +530,7 @@
                 <i data-lucide="history" class="w-6 h-6 text-primary-500"></i>
               </div>
               <h4 class="text-lg font-semibold mb-2" data-i18n="features.backtest.title">Event-Driven Backtesting</h4>
-              <p class="text-slate-600 dark:text-slate-400 text-sm" data-i18n="features.backtest.description">Powered by the axon-quant Rust core, with K-line, Tick, OrderBook, and Deriv data adapters. Backtests and live trading share identical matching semantics, guarded by conformance contract tests.</p>
+              <p class="text-slate-600 dark:text-slate-400 text-sm" data-i18n="features.backtest.description">Powered by a Rust core, with K-line, Tick, OrderBook, and Deriv data adapters. Backtests and live trading share identical matching semantics, guarded by conformance contract tests.</p>
             </div>
             <div class="feature-card p-6 rounded-2xl glass border border-slate-200 dark:border-slate-800">
               <div class="w-12 h-12 rounded-xl bg-cyan-500/10 flex items-center justify-center mb-4">
@@ -515,6 +612,56 @@
     </div>
   </section>
 
+  <!-- Screenshots Showcase Section -->
+  <section id="screenshots" class="py-20 lg:py-32">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center max-w-3xl mx-auto mb-12 reveal">
+        <h2 class="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 dark:text-white" data-i18n="showcase.title">See QuantCell in Action</h2>
+        <p class="mt-4 text-lg text-slate-600 dark:text-slate-400" data-i18n="showcase.subtitle">Real screenshots of the product in use.</p>
+      </div>
+      <div class="grid lg:grid-cols-[220px,1fr] gap-6 lg:gap-10 items-start">
+        <!-- Tab list -->
+        <div id="shotTabs" class="flex lg:flex-col gap-2 overflow-x-auto lg:overflow-visible pb-2 lg:pb-0 rounded-xl" role="tablist" aria-label="Product screenshots" data-i18n-attr="aria-label:showcase.tablist">
+          <button type="button" role="tab" aria-selected="true" data-shot="dashboard" data-url="https://demo.quantcell.top/home" class="shot-tab shrink-0 inline-flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-300 bg-primary-600 text-white shadow-lg shadow-primary-600/25">
+            <i data-lucide="layout-dashboard" class="w-4 h-4"></i><span data-i18n="showcase.tab.dashboard">Dashboard</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" data-shot="chart" data-url="https://demo.quantcell.top/chart" class="shot-tab shrink-0 inline-flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-300 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white">
+            <i data-lucide="candlestick-chart" class="w-4 h-4"></i><span data-i18n="showcase.tab.chart">Market Chart</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" data-shot="backtest" data-url="https://demo.quantcell.top/backtest" class="shot-tab shrink-0 inline-flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-300 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white">
+            <i data-lucide="history" class="w-4 h-4"></i><span data-i18n="showcase.tab.backtest">Backtest Center</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" data-shot="agent" data-url="https://demo.quantcell.top/agent" class="shot-tab shrink-0 inline-flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-300 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white">
+            <i data-lucide="brain-circuit" class="w-4 h-4"></i><span data-i18n="showcase.tab.agent">AI Agent</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" data-shot="factor-analysis" data-url="https://demo.quantcell.top/factor-analysis" class="shot-tab shrink-0 inline-flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-300 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white">
+            <i data-lucide="microscope" class="w-4 h-4"></i><span data-i18n="showcase.tab.factors">Factor Analysis</span>
+          </button>
+        </div>
+        <!-- Screenshot stage: browser-window frame, tabs crossfade -->
+        <div class="reveal">
+          <div class="rounded-2xl overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+            <div class="code-header flex items-center gap-3 px-4 py-3 bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700">
+              <div class="flex gap-1.5">
+                <span class="w-3 h-3 rounded-full bg-red-400"></span>
+                <span class="w-3 h-3 rounded-full bg-yellow-400"></span>
+                <span class="w-3 h-3 rounded-full bg-green-400"></span>
+              </div>
+              <div class="flex-1 max-w-md mx-auto text-xs text-slate-500 dark:text-slate-400 font-mono truncate" id="shotUrl">https://demo.quantcell.top/home</div>
+            </div>
+            <div class="relative aspect-[16/10] bg-slate-100 dark:bg-slate-800 overflow-hidden">
+              <img src="assets/images/screenshots/dashboard.png" data-shot-img="dashboard" alt="QuantCell dashboard" data-i18n-attr="alt:showcase.alt.dashboard" class="shot-img absolute inset-0 w-full h-full object-cover object-top opacity-100 scale-100 transition-all duration-500 ease-out">
+              <img src="assets/images/screenshots/chart.png" data-shot-img="chart" alt="QuantCell market chart" data-i18n-attr="alt:showcase.alt.chart" loading="lazy" class="shot-img absolute inset-0 w-full h-full object-cover object-top opacity-0 scale-[1.02] pointer-events-none transition-all duration-500 ease-out">
+              <img src="assets/images/screenshots/backtest.png" data-shot-img="backtest" alt="QuantCell backtest center" data-i18n-attr="alt:showcase.alt.backtest" loading="lazy" class="shot-img absolute inset-0 w-full h-full object-cover object-top opacity-0 scale-[1.02] pointer-events-none transition-all duration-500 ease-out">
+              <img src="assets/images/screenshots/agent.png" data-shot-img="agent" alt="QuantCell AI agent workbench" data-i18n-attr="alt:showcase.alt.agent" loading="lazy" class="shot-img absolute inset-0 w-full h-full object-cover object-top opacity-0 scale-[1.02] pointer-events-none transition-all duration-500 ease-out">
+              <img src="assets/images/screenshots/factor-analysis.png" data-shot-img="factor-analysis" alt="QuantCell factor analysis" data-i18n-attr="alt:showcase.alt.factors" loading="lazy" class="shot-img absolute inset-0 w-full h-full object-cover object-top opacity-0 scale-[1.02] pointer-events-none transition-all duration-500 ease-out">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- Architecture Section -->
   <section id="architecture" class="py-20 lg:py-32 bg-slate-100 dark:bg-slate-900/50">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -585,7 +732,7 @@
                   <span class="font-semibold text-orange-700 dark:text-orange-300" data-i18n="architecture.layers.engine">Rust Engine Layer</span>
                 </div>
                 <div class="flex flex-wrap gap-2">
-                  <span class="px-2 py-1 rounded bg-white dark:bg-slate-800 text-xs font-mono">axon-quant</span>
+                  <span class="px-2 py-1 rounded bg-white dark:bg-slate-800 text-xs font-mono">Rust</span>
                   <span class="px-2 py-1 rounded bg-white dark:bg-slate-800 text-xs" data-i18n="architecture.tag.matching">Event-Driven Matching</span>
                   <span class="px-2 py-1 rounded bg-white dark:bg-slate-800 text-xs" data-i18n="architecture.tag.risk">Risk Engine</span>
                   <span class="px-2 py-1 rounded bg-white dark:bg-slate-800 text-xs">OMS</span>
@@ -616,7 +763,7 @@
         <!-- 架构说明 -->
         <div class="order-1 lg:order-2 space-y-6">
           <h2 class="text-3xl sm:text-4xl font-bold" data-i18n="architecture.title">System Architecture</h2>
-          <p class="text-lg text-slate-600 dark:text-slate-400" data-i18n="architecture.description">React/TypeScript on the frontend, FastAPI services, and the axon-quant Rust trading core — decoupled through axon_bridge, covering strategy development, backtest validation, and live deployment.</p>
+          <p class="text-lg text-slate-600 dark:text-slate-400" data-i18n="architecture.description">React/TypeScript on the frontend, FastAPI services, and a Rust trading core — decoupled by a bridge layer, covering strategy development, backtest validation, and live deployment.</p>
 
           <div class="space-y-4">
             <div class="flex gap-4">
@@ -642,7 +789,7 @@
                 <i data-lucide="check" class="w-4 h-4 text-primary-500"></i>
               </div>
               <div>
-                <h4 class="font-semibold mb-1" data-i18n="architecture.points.bridge.title">axon_bridge Decoupling</h4>
+                <h4 class="font-semibold mb-1" data-i18n="architecture.points.bridge.title">Bridge-Layer Decoupling</h4>
                 <p class="text-sm text-slate-600 dark:text-slate-400" data-i18n="architecture.points.bridge.description">The Python business layer and the Rust engine stay decoupled — one strategy codebase runs in both backtests and live trading.</p>
               </div>
             </div>
@@ -655,7 +802,7 @@
   <!-- Quick Start Section -->
   <section id="quick-start" class="py-20 lg:py-32">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="text-center max-w-3xl mx-auto mb-16">
+      <div class="text-center max-w-3xl mx-auto mb-16 reveal">
         <h2 class="text-3xl sm:text-4xl font-bold mb-4" data-i18n="quickstart.title">Get Running in Minutes</h2>
         <p class="text-lg text-slate-600 dark:text-slate-400" data-i18n="quickstart.subtitle">Three steps from clone to your first AI-generated, backtested strategy</p>
       </div>
@@ -698,10 +845,10 @@ quantcell backtest run --symbols BTCUSDT --timeframes 1h --initial-capital 10000
             <span class="w-8 h-8 rounded-full bg-primary-600 text-white text-sm font-bold flex items-center justify-center flex-shrink-0">3</span>
             <h3 class="text-lg font-semibold" data-i18n="quickstart.step3.title">Write strategies in Python</h3>
           </div>
-          <p class="text-sm text-slate-600 dark:text-slate-400 mb-4 ml-11" data-i18n="quickstart.step3.description">Receive bars in on_bar and return a unified axon_quant Action. The same code runs in backtests and live trading.</p>
+          <p class="text-sm text-slate-600 dark:text-slate-400 mb-4 ml-11" data-i18n="quickstart.step3.description">Receive bars in on_bar and return a unified Action. The same code runs in backtests and live trading.</p>
           <div class="code-block sm:ml-11">
             <div class="code-content">
-<pre><span class="text-purple-400">from</span> axon_quant <span class="text-purple-400">import</span> Action, ActionType
+<pre><span class="text-purple-400">from</span> strategy.core <span class="text-purple-400">import</span> Action, ActionType
 
 <span class="text-purple-400">class</span> <span class="text-yellow-300">DualMA</span>:
     <span class="text-purple-400">def</span> <span class="text-blue-400">__init__</span>(<span class="text-orange-300">self</span>, fast=<span class="text-green-300">10</span>, slow=<span class="text-green-300">30</span>):
@@ -735,7 +882,7 @@ quantcell backtest run --symbols BTCUSDT --timeframes 1h --initial-capital 10000
   <!-- Open Source Section -->
   <section class="py-20 lg:py-32 bg-slate-100 dark:bg-slate-900/50">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="text-center max-w-3xl mx-auto mb-12">
+      <div class="text-center max-w-3xl mx-auto mb-12 reveal">
         <h2 class="text-3xl sm:text-4xl font-bold mb-4" data-i18n="opensource.title">Open Source &amp; Community</h2>
         <p class="text-lg text-slate-600 dark:text-slate-400" data-i18n="opensource.description">
           QuantCell is open source under Apache 2.0. Explore the code, try the live demo, or reach out directly.
@@ -821,7 +968,7 @@ quantcell backtest run --symbols BTCUSDT --timeframes 1h --initial-capital 10000
         <div>
           <h4 class="font-semibold mb-4" data-i18n="footer.resources">Resources</h4>
           <ul class="space-y-2 text-sm">
-            <li><a href="https://github.com/pengwow/quantcell" target="_blank" rel="noopener" class="text-slate-600 dark:text-slate-400 hover:text-primary-600 dark:hover:text-primary-400 transition-colors" data-i18n="footer.links.docs">Documentation</a></li>
+            <li><a href="https://pengwow.github.io/QuantCell/" target="_blank" rel="noopener" class="text-slate-600 dark:text-slate-400 hover:text-primary-600 dark:hover:text-primary-400 transition-colors" data-i18n="footer.links.docs">Documentation</a></li>
             <li><a href="https://demo.quantcell.top/chart" target="_blank" rel="noopener" class="text-slate-600 dark:text-slate-400 hover:text-primary-600 dark:hover:text-primary-400 transition-colors" data-i18n="footer.links.demo">Live Demo</a></li>
             <li><a href="https://gitee.com/pengwow/quantcell" target="_blank" rel="noopener" class="text-slate-600 dark:text-slate-400 hover:text-primary-600 dark:hover:text-primary-400 transition-colors" data-i18n="footer.links.gitee">Gitee Mirror</a></li>
             <li><a href="https://github.com/pengwow/quantcell/issues" target="_blank" rel="noopener" class="text-slate-600 dark:text-slate-400 hover:text-primary-600 dark:hover:text-primary-400 transition-colors" data-i18n="footer.links.issues">Issues</a></li>

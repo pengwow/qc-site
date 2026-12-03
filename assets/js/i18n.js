@@ -87,16 +87,13 @@ function updateLanguage(translations, lang) {
 }
 
 /**
- * Toggle between languages
+ * Switch to a specific language and persist
  * @param {Object} translations - Translations object
- * @param {string} currentLang - Current language code
- * @returns {string} New language code
+ * @param {string} lang - Language code ('zh', 'en', ...)
  */
-function toggleLanguage(translations, currentLang) {
-  const newLang = currentLang === 'en' ? 'zh' : 'en';
-  localStorage.setItem(STORAGE_KEY, newLang);
-  updateLanguage(translations, newLang);
-  return newLang;
+function setLanguage(translations, lang) {
+  localStorage.setItem(STORAGE_KEY, lang);
+  updateLanguage(translations, lang);
 }
 
 /**
@@ -107,30 +104,92 @@ export async function initI18n(toggleButton) {
   // Load translations
   const translations = await loadTranslations();
   cachedTranslations = translations;
-  
+
   // Get and apply saved or detected language
   const lang = getSavedLanguage();
   updateLanguage(translations, lang);
-  
-  // Setup toggle button
+
+  // Setup language dropdown menu
   if (toggleButton) {
-    let currentLang = lang;
-    
-    // Update toggle button text
-    const updateToggleText = () => {
-      const span = toggleButton.querySelector('span');
-      if (span) {
-        span.textContent = currentLang === 'en' ? '中文' : 'English';
-      }
-    };
-    updateToggleText();
-    
-    // Setup click handler
-    toggleButton.addEventListener('click', () => {
-      currentLang = toggleLanguage(translations, currentLang);
-      updateToggleText();
-    });
+    initLanguageMenu(toggleButton, translations);
   }
+}
+
+/**
+ * 语言下拉菜单：语言列表由 translations.json 的顶层语言块推导，
+ * 显示语言自名（common.langName）。新增语言只需在 JSON 加一个语言块，菜单自动出现。
+ * @param {HTMLElement} toggleButton - The language toggle button element
+ * @param {Object} translations - Translations object
+ */
+function initLanguageMenu(toggleButton, translations) {
+  const menu = document.getElementById('langMenu');
+  if (!menu) return;
+
+  // 顶层值为对象且非数组的 key 视为语言块（en / zh / 其它未来语言）
+  const codes = Object.keys(translations).filter((key) => {
+    const value = translations[key];
+    return value && typeof value === 'object' && !Array.isArray(value);
+  });
+  if (!codes.length) return;
+
+  const isOpen = () => !menu.classList.contains('hidden');
+
+  const open = () => {
+    renderMenu(menu, toggleButton, translations, codes, getSavedLanguage());
+    menu.classList.remove('hidden');
+    toggleButton.setAttribute('aria-expanded', 'true');
+  };
+
+  const close = () => closeMenu(menu, toggleButton);
+
+  toggleButton.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (isOpen()) close();
+    else open();
+  });
+
+  // 点击菜单外关闭
+  document.addEventListener('click', (e) => {
+    if (isOpen() && !menu.contains(e.target)) close();
+  });
+  // Esc 关闭
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && isOpen()) close();
+  });
+}
+
+/**
+ * Render language menu items; the active one is highlighted
+ */
+function renderMenu(menu, toggleButton, translations, codes, currentLang) {
+  menu.innerHTML = '';
+  codes.forEach((code) => {
+    // 语言自名：显示语言自己的名字（English / 中文 / ...），fallback 用代码
+    const name = (translations[code] && translations[code]['common.langName']) || code;
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.setAttribute('role', 'menuitemradio');
+    item.setAttribute('aria-checked', String(code === currentLang));
+    item.className =
+      'w-full text-left px-4 py-2 text-sm transition-colors ' +
+      (code === currentLang
+        ? 'font-semibold text-primary-600 dark:text-primary-400 bg-slate-100 dark:bg-slate-800'
+        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800');
+    item.textContent = name;
+    item.addEventListener('click', () => {
+      setLanguage(translations, code);
+      closeMenu(menu, toggleButton);
+    });
+    menu.appendChild(item);
+  });
+}
+
+/**
+ * Close the language menu
+ */
+function closeMenu(menu, toggleButton) {
+  menu.classList.add('hidden');
+  toggleButton.setAttribute('aria-expanded', 'false');
 }
 
 /**
