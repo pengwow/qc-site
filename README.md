@@ -6,7 +6,7 @@ QuantCell 官网静态站点。当前首页采用暗色量化终端风格（石�
 
 | 路径 | 说明 |
 | --- | --- |
-| `/`（`index.html`） | 正式首页：Hero、策略闭环、能力 Bento、产品界面截图、五层架构、三步快速开始、下载区、CTA、页脚 |
+| `/`（`index.html`） | 正式首页：Hero、产品短片、策略闭环、能力 Bento、产品界面截图、五层架构、三步快速开始、下载区、CTA、页脚 |
 | `demo.html` | 旧预览地址的兼容跳转页；保留 query 与 hash 后跳到 `index.html` |
 | `download.html` | 独立的桌面端下载页，沿用旧站样式，数据同样来自 GitHub Releases |
 | `row-expansion-demo.html` | 回测中心 / 因子分析的表格行展开交互原型 |
@@ -42,6 +42,7 @@ qc-site/
     │   ├── row-demo.js         # 行展开原型交互
     │   └── main.js / i18n.js / theme.js / … # 旧下载页依赖
     ├── images/                 # Logo、产品截图
+    ├── video/                  # 首页宣传片（MP4）与封面
     ├── fonts/                  # 站内字体
     └── i18n/                   # 旧下载页翻译表
 ```
@@ -55,6 +56,15 @@ qc-site/
 - 忽略 `.sig`、发布清单 JSON、`linuxdeploy` 等非安装文件；下载地址只接受该仓库 `github.com/.../releases/download/` 下的资产地址。
 - 浏览器匿名调用 GitHub API 的限额为 60 次/小时/IP。页面用 `localStorage` 缓存 5 分钟，命中缓存时不重复请求；API 不可用时会显示最多 7 天内的旧缓存并明确标注，没有缓存时显示重试与 GitHub Releases 入口。
 - 新增平台或安装格式时，需要同步扩展 `releases.js` 的资产识别规则与下载区的格式标签。
+
+## 首页宣传片
+
+首页在 Hero 与「01 策略闭环」之间嵌入 30 秒产品短片（`#film`）：
+
+- 播放文件：`assets/video/quantcell-promo.mp4`（约 10.2MB，29.99 秒，1920×1080，30fps，H.264 High / yuv420p / BT.709，AAC 立体声 48kHz，`moov` 已前置）。
+- 封面：`assets/video/quantcell-promo-poster.jpg`（取自第 2 秒品牌标题画面，1280×720，约 52KB）。
+- 使用原生 `<video controls playsinline preload="metadata">`，不自动播放；`preload` 只是给浏览器的预加载提示，实际缓冲量由浏览器与服务器决定（本地 `python3 -m http.server` 不支持 Range，可能一次拉取整个文件）。
+- 目前只提供这一份 1080p H.264/AAC MP4，未提供 WebM 或字幕轨。替换视频时保持文件名，或同步更新 `index.html` 的 `<source>` 与 `poster`，并在转码时保留 `-movflags +faststart`。
 
 ## 本地预览
 
@@ -76,6 +86,7 @@ python3 -m http.server 4173 --bind 127.0.0.1
 - 独立下载页：`download.html` 与旧站 i18n 资源；它和首页共享 `releases.js`。
 - 行展开原型：`row-expansion-demo.html`、`assets/css/row-demo.css`、`assets/js/row-demo.js`。
 - 修改静态资源后，可在引用处更新查询参数（例如 `?v=20261228`）避免浏览器缓存旧文件。
+ - 首页宣传片：视频与封面在 `assets/video/`，区块结构在 `index.html` 的 `#film`，样式在 `assets/css/demo.css` 的 Product film 段。
 
 ## 当前范围
 

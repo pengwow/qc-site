@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#07090c">
   <link rel="icon" type="image/svg+xml" href="assets/images/logo.svg">
   <link rel="alternate icon" type="image/x-icon" href="assets/images/logo.ico">
-  <link rel="stylesheet" href="assets/css/demo.css?v=20261228">
+  <link rel="stylesheet" href="assets/css/demo.css?v=20261228-shots">
   <link rel="stylesheet" href="assets/css/downloads.css?v=20261228-gh">
   <script>document.documentElement.classList.add('js');</script>
 </head>
@@ -148,6 +148,36 @@
         </ul>
       </div>
     </div>
+
+    <!-- PRODUCT FILM -->
+    <section class="section section-film" id="film" aria-labelledby="film-title">
+      <div class="container">
+        <header class="section-head reveal">
+          <div class="section-kicker"><span class="k-index">FILM</span><span class="k-slash">/</span>30 SEC</div>
+          <div class="section-heading">
+            <h2 id="film-title">30 秒，<br>看懂 QuantCell。</h2>
+            <p>从策略研究、回测验证到实盘执行，用一支短片看 QuantCell 如何把交易想法变成可验证的系统。</p>
+          </div>
+        </header>
+
+        <figure class="film-frame reveal" style="--delay:.08s">
+          <div class="film-bar" aria-hidden="true">
+            <span class="film-bar-title"><i></i>PROMO / QUANTCELL</span>
+            <span class="film-bar-meta">30 SEC · 1080P · STEREO</span>
+          </div>
+          <div class="film-stage">
+            <video class="film-video" id="promoFilm" controls playsinline preload="metadata" width="1920" height="1080" poster="assets/video/quantcell-promo-poster.jpg" aria-label="QuantCell 产品宣传片：把交易想法，变成可验证的系统">
+              <source src="assets/video/quantcell-promo.mp4" type="video/mp4">
+              你的浏览器不支持 HTML5 视频播放。<a href="assets/video/quantcell-promo.mp4">下载宣传片 MP4</a>。
+            </video>
+          </div>
+          <figcaption class="film-cap">
+            <span class="film-cap-title"><i aria-hidden="true"></i>PRODUCT FILM · QUANTCELL</span>
+            <span class="film-cap-hint">点击播放 · 带声音</span>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
 
     <!-- 01 LOOP -->
     <section class="section" id="loop">
@@ -357,9 +387,9 @@
               <div class="stage-viewport">
                 <img class="shot-img is-active" id="panel-dashboard" data-shot="dashboard" role="tabpanel" aria-labelledby="tab-dashboard" src="assets/images/screenshots/dashboard.png" width="3200" height="2000" alt="QuantCell 首页看板：运行中策略、今日盈亏、回测数量与系统状态">
                 <img class="shot-img" id="panel-chart" data-shot="chart" role="tabpanel" aria-labelledby="tab-chart" src="assets/images/screenshots/chart.png" width="3200" height="2000" loading="lazy" alt="QuantCell 行情图表：BTC/USDT K 线、指标与盘口">
-                <img class="shot-img" id="panel-backtest" data-shot="backtest" role="tabpanel" aria-labelledby="tab-backtest" src="assets/images/screenshots/backtest.png" width="3200" height="2000" loading="lazy" alt="QuantCell 回测中心：策略回测列表与状态">
+                <img class="shot-img" id="panel-backtest" data-shot="backtest" role="tabpanel" aria-labelledby="tab-backtest" src="assets/images/screenshots/backtest.jpg" width="2508" height="1672" loading="lazy" alt="QuantCell 回测中心：策略回测列表，展开 trend_follow 的收益、回撤、胜率与权益曲线">
                 <img class="shot-img" id="panel-agent" data-shot="agent" role="tabpanel" aria-labelledby="tab-agent" src="assets/images/screenshots/agent.png" width="3200" height="2000" loading="lazy" alt="QuantCell 智能体工作台：会话、风控建议与记忆文件">
-                <img class="shot-img" id="panel-factor" data-shot="factor-analysis" role="tabpanel" aria-labelledby="tab-factor" src="assets/images/screenshots/factor-analysis.png" width="3200" height="2000" loading="lazy" alt="QuantCell 因子分析：因子 IC、ICIR 与覆盖率列表">
+                <img class="shot-img" id="panel-factor" data-shot="factor-analysis" role="tabpanel" aria-labelledby="tab-factor" src="assets/images/screenshots/factor-analysis.jpg" width="2508" height="1672" loading="lazy" alt="QuantCell 因子分析：ATR 相对值因子的快照详情、IC 指标与 IC 时序">
               </div>
             </div>
             <div class="stage-caption">
@@ -653,6 +683,7 @@ quantcell backtest run \
           <h4>PRODUCT</h4>
           <a href="#capabilities">核心能力</a>
           <a href="#workspace">工作台</a>
+          <a href="#film">产品短片</a>
           <a href="#architecture">系统架构</a>
           <a href="#quickstart">快速开始</a>
           <a href="#download">下载安装包</a>
