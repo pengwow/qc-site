@@ -1,307 +1,94 @@
 # QuantCell 项目展示网站
 
-QuantCell Project Showcase Website - 一个专业的开源量化交易平台展示网站。
+QuantCell 官网静态站点。当前首页采用暗色量化终端风格（石墨黑 + 信号橙），桌面端下载区在浏览器中直接读取 GitHub Releases。
 
-## 功能特性
+## 页面
 
-### 核心功能
-- **全面展示 QuantCell 核心功能**：策略回测、实时数据、多交易所支持、风险管理等
-- **GitHub & Gitee 源码仓库链接**：明显的开源仓库入口
-- **技术架构可视化**：清晰展示系统架构设计
-- **代码示例展示**：简洁的 Python 策略代码示例
+| 路径 | 说明 |
+| --- | --- |
+| `/`（`index.html`） | 正式首页：Hero、策略闭环、能力 Bento、产品界面截图、五层架构、三步快速开始、下载区、CTA、页脚 |
+| `demo.html` | 旧预览地址的兼容跳转页；保留 query 与 hash 后跳到 `index.html` |
+| `download.html` | 独立的桌面端下载页，沿用旧站样式，数据同样来自 GitHub Releases |
+| `row-expansion-demo.html` | 回测中心 / 因子分析的表格行展开交互原型 |
 
-### 交互功能
-- **中英文双语切换**：完整的中英文国际化支持
-- **深色/浅色主题切换**：支持暗色和亮色模式
-- **响应式布局**：适配桌面端、平板和移动端
-- **平滑滚动导航**：优雅的页面滚动体验
-
-### 设计特点
-- **现代 UI/UX 设计**：采用玻璃态设计风格
-- **渐变色彩主题**：专业的蓝紫渐变配色
-- **动画效果**：浮动元素、悬停动画等
-- **代码高亮**：专业的代码展示区域
+首页产品截图来自 `assets/images/screenshots/`；终端与图表中的示意数据标注为 `DEMO DATA` 或 `DEMO SHAPE`，不代表实盘结果。
 
 ## 技术栈
 
-- **HTML5** - 语义化标记
-- **Tailwind CSS** - 实用优先的 CSS 框架（本地托管）
-- **Lucide Icons** - 现代图标库（本地托管）
-- **本地字体** - Inter & JetBrains Mono 字体（本地托管）
-- **原生 JavaScript** - 无框架依赖
+- 原生 HTML、CSS、JavaScript，无构建步骤。
+- 新首页与共享下载区使用手写 CSS；旧下载页继续使用站内的 Tailwind 运行时、Lucide、字体与 i18n/主题模块。
+- 下载数据来自 GitHub REST API，无需服务端代码、Token 或站点镜像。
+- 旧预览地址 `demo.html` 仅做前端跳转。
 
-## 项目结构
+## 目录结构
 
-```
+```text
 qc-site/
-├── index.html          # 主页面文件
-├── README.md           # 项目文档
-└── assets/             # 静态资源目录
-    ├── css/            # CSS 文件
-    │   ├── fonts.css   # 本地字体样式
-    │   └── tailwindcss.min.js  # Tailwind CSS
-    ├── fonts/          # 字体文件
-    │   ├── inter-*.woff2       # Inter 字体
-    │   └── jetbrains-mono-*.woff2  # JetBrains Mono 字体
-    └── js/             # JavaScript 文件
-        └── lucide.min.js       # Lucide 图标库
+├── index.html                  # 正式首页
+├── demo.html                   # 旧预览地址 → index.html
+├── download.html               # 独立下载页（旧站样式）
+├── row-expansion-demo.html     # 行展开交互原型
+├── README.md
+└── assets/
+    ├── css/
+    │   ├── demo.css            # 首页样式
+    │   ├── downloads.css       # 首页下载区样式
+    │   ├── row-demo.css        # 行展开原型样式
+    │   └── fonts.css / tailwindcss.min.js  # 旧下载页依赖
+    ├── js/
+    │   ├── demo.js             # 首页交互（菜单、截图切换、代码 Tab、reveal 等）
+    │   ├── releases.js         # GitHub Releases 数据层（识别、过滤、缓存、降级）
+    │   ├── downloads.js        # 首页下载区渲染与交互
+    │   ├── row-demo.js         # 行展开原型交互
+    │   └── main.js / i18n.js / theme.js / … # 旧下载页依赖
+    ├── images/                 # Logo、产品截图
+    ├── fonts/                  # 站内字体
+    └── i18n/                   # 旧下载页翻译表
 ```
 
-## 快速开始
+## 下载数据
 
-### 本地开发
+`assets/js/releases.js` 是首页下载区与 `download.html` 共用的数据层：
 
-1. 克隆或下载项目到本地
+- 读取 `https://api.github.com/repos/pengwow/QuantCell/releases?per_page=5`，选取最新公开的非草稿发布；预发布版本会展示并标记 `PRE-RELEASE`。
+- 按 Release 资产文件名识别安装包：Windows x64 `.exe` / `.msi`、Linux x64 `.AppImage` / `.deb` / `.rpm`、macOS `.dmg`（按 `aarch64` / `x64` 区分芯片）。
+- 忽略 `.sig`、发布清单 JSON、`linuxdeploy` 等非安装文件；下载地址只接受该仓库 `github.com/.../releases/download/` 下的资产地址。
+- 浏览器匿名调用 GitHub API 的限额为 60 次/小时/IP。页面用 `localStorage` 缓存 5 分钟，命中缓存时不重复请求；API 不可用时会显示最多 7 天内的旧缓存并明确标注，没有缓存时显示重试与 GitHub Releases 入口。
+- 新增平台或安装格式时，需要同步扩展 `releases.js` 的资产识别规则与下载区的格式标签。
 
-2. 进入项目目录
+## 本地预览
+
 ```bash
-cd qc-site
+python3 -m http.server 4173 --bind 127.0.0.1
 ```
 
-3. 启动本地服务器（任选其一）
+- 首页：<http://127.0.0.1:4173/>
+- 独立下载页：<http://127.0.0.1:4173/download.html>
+- 行展开原型：<http://127.0.0.1:4173/row-expansion-demo.html>
 
-**使用 Python:**
-```bash
-# Python 3
-python -m http.server 8000
+请通过 HTTP 服务访问，不要直接双击 HTML 文件（ES Module 与 GitHub API 请求需要正常来源）。
 
-# Python 2
-python -m SimpleHTTPServer 8000
-```
+## 修改指南
 
-**使用 Node.js:**
-```bash
-npx serve .
-```
+- 首页结构与文案：改 `index.html`；不要只改 `demo.html`，它只是跳转页。
+- 首页样式与交互：`assets/css/demo.css`、`assets/js/demo.js`。
+- 下载来源、平台识别与缓存策略：`assets/js/releases.js`；下载区样式：`assets/css/downloads.css`。
+- 独立下载页：`download.html` 与旧站 i18n 资源；它和首页共享 `releases.js`。
+- 行展开原型：`row-expansion-demo.html`、`assets/css/row-demo.css`、`assets/js/row-demo.js`。
+- 修改静态资源后，可在引用处更新查询参数（例如 `?v=20261228`）避免浏览器缓存旧文件。
 
-**使用 VS Code:**
-安装 Live Server 插件，右键点击 `index.html` 选择 "Open with Live Server"
+## 当前范围
 
-4. 在浏览器中访问
-```
-http://localhost:8000
-```
+- 新首页目前只有中文与暗色主题；旧下载页保留原有中英切换与主题脚本。
+- 首页下载区依赖访问者浏览器能访问 GitHub API；内网拦截或无网络时会进入错误/重试状态。
+- 仓库当前没有构建脚本、包管理器配置或自动化测试命令。
+- 站点未内置访问统计脚本。
 
-### 生产部署
+## 相关链接
 
-#### 方案一：静态托管（推荐）
+- 源码仓库：<https://github.com/pengwow/quantcell>
+- 文档站：<https://pengwow.github.io/QuantCell/>
+- GitHub Releases：<https://github.com/pengwow/QuantCell/releases>
+- Issues：<https://github.com/pengwow/quantcell/issues>
 
-**Vercel:**
-```bash
-# 安装 Vercel CLI
-npm i -g vercel
-
-# 部署
-vercel --prod
-```
-
-**Netlify:**
-```bash
-# 安装 Netlify CLI
-npm i -g netlify-cli
-
-# 部署
-netlify deploy --prod --dir=.
-```
-
-**GitHub Pages:**
-1. 将代码推送到 GitHub 仓库
-2. 进入 Settings > Pages
-3. 选择 Source 为 Deploy from a branch
-4. 选择 main 分支和 / (root) 目录
-5. 保存后等待部署完成
-
-#### 方案二：传统服务器部署
-
-**Nginx 配置:**
-```nginx
-server {
-    listen 80;
-    server_name quantcell.example.com;
-    root /var/www/quantcell-site;
-    index index.html;
-
-    location / {
-        try_files $uri $uri/ /index.html;
-    }
-
-    # 启用 gzip 压缩
-    gzip on;
-    gzip_types text/plain text/css application/json application/javascript text/xml;
-}
-```
-
-**Apache 配置:**
-```apache
-<VirtualHost *:80>
-    ServerName quantcell.example.com
-    DocumentRoot /var/www/quantcell-site
-
-    <Directory /var/www/quantcell-site>
-        Options Indexes FollowSymLinks
-        AllowOverride All
-        Require all granted
-    </Directory>
-
-    # 启用压缩
-    LoadModule deflate_module modules/mod_deflate.so
-    AddOutputFilterByType DEFLATE text/html text/css application/javascript
-</VirtualHost>
-```
-
-#### 方案三：Docker 部署
-
-创建 `Dockerfile`:
-```dockerfile
-FROM nginx:alpine
-COPY . /usr/share/nginx/html
-COPY nginx.conf /etc/nginx/conf.d/default.conf
-EXPOSE 80
-```
-
-创建 `nginx.conf`:
-```nginx
-server {
-    listen 80;
-    server_name localhost;
-    root /usr/share/nginx/html;
-    index index.html;
-
-    location / {
-        try_files $uri $uri/ =404;
-    }
-}
-```
-
-构建并运行:
-```bash
-docker build -t quantcell-site .
-docker run -d -p 8080:80 quantcell-site
-```
-
-## 自定义配置
-
-### 修改 GitHub/Gitee 链接
-
-在 `index.html` 中搜索以下链接并替换为你的实际仓库地址:
-
-```html
-<!-- GitHub 链接 -->
-<a href="https://github.com/your-repo/quantcell" ...>
-
-<!-- Gitee 链接 -->
-<a href="https://gitee.com/your-repo/quantcell" ...>
-```
-
-### 修改项目统计信息
-
-在 Hero 区域更新统计数据:
-
-```html
-<div class="text-2xl font-bold">10k+</div>  <!-- 下载量 -->
-<div class="text-2xl font-bold">500+</div>  <!-- GitHub Stars -->
-<div class="text-2xl font-bold">50+</div>   <!-- 贡献者 -->
-```
-
-### 添加/修改功能特性
-
-在 Features 区域，复制以下模板添加新功能:
-
-```html
-<div class="feature-card p-6 rounded-2xl glass border ...">
-  <div class="w-12 h-12 rounded-xl bg-{color}-500/10 flex items-center justify-center mb-4">
-    <i data-lucide="{icon-name}" class="w-6 h-6 text-{color}-500"></i>
-  </div>
-  <h3 class="text-xl font-semibold mb-2" data-i18n="features.{key}.title">标题</h3>
-  <p class="text-slate-600 dark:text-slate-400 text-sm" data-i18n="features.{key}.description">描述</p>
-</div>
-```
-
-### 扩展国际化内容
-
-在 JavaScript 部分的 `translations` 对象中添加新的翻译键值:
-
-```javascript
-const translations = {
-  en: {
-    'your.new.key': 'English text',
-    // ...
-  },
-  zh: {
-    'your.new.key': '中文文本',
-    // ...
-  }
-};
-```
-
-然后在 HTML 中使用:
-```html
-<span data-i18n="your.new.key">Default text</span>
-```
-
-## 浏览器支持
-
-- Chrome 90+
-- Firefox 88+
-- Safari 14+
-- Edge 90+
-
-## 性能优化
-
-### 已实现的优化
-- 使用 CDN 加载第三方资源（Tailwind、Lucide、Google Fonts）
-- 图片懒加载（如添加图片）
-- CSS 动画使用 GPU 加速
-- 最小化 JavaScript 代码
-
-### 建议的进一步优化
-1. **压缩资源**: 使用 gzip 或 brotli 压缩
-2. **图片优化**: 使用 WebP 格式，添加响应式图片
-3. **缓存策略**: 配置浏览器缓存头
-4. **预加载**: 添加关键资源的预加载链接
-
-## 开发规范
-
-### 代码风格
-- 使用 2 空格缩进
-- 属性使用双引号
-- 类名使用 kebab-case
-- ID 使用 camelCase
-
-### 提交规范
-```
-feat: 新功能
-fix: 修复问题
-docs: 文档更新
-style: 代码格式调整
-refactor: 重构
-perf: 性能优化
-```
-
-## 贡献指南
-
-1. Fork 本仓库
-2. 创建特性分支 (`git checkout -b feature/amazing-feature`)
-3. 提交更改 (`git commit -m 'feat: add amazing feature'`)
-4. 推送到分支 (`git push origin feature/amazing-feature`)
-5. 创建 Pull Request
-
-## 许可证
-
-本项目采用 MIT 许可证 - 查看 [LICENSE](LICENSE) 文件了解详情
-
-## 联系方式
-
-- 项目主页: https://github.com/your-repo/quantcell
-- 问题反馈: https://github.com/your-repo/quantcell/issues
-- 邮件: your-email@example.com
-
-## 致谢
-
-- [Tailwind CSS](https://tailwindcss.com/) - 优秀的 CSS 框架
-- [Lucide Icons](https://lucide.dev/) - 精美的图标库
-- [Google Fonts](https://fonts.google.com/) - 免费字体资源
-
----
-
-Made with ❤️ for the QuantCell Community
+页面与 QuantCell 项目按 Apache License 2.0 提供（以仓库声明为准）。
