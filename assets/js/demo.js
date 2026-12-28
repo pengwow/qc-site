@@ -77,12 +77,29 @@
     navTargets.forEach(function (target) { navObserver.observe(target); });
   }
 
-  /* ---------- Workspace screenshot tabs ---------- */
+  /* ---------- Workspace screenshot tabs / carousel ---------- */
   var shotTabs = Array.prototype.slice.call(document.querySelectorAll('.shot-tab'));
   var shotImages = Array.prototype.slice.call(document.querySelectorAll('.shot-img'));
   var stageUrl = document.getElementById('stageUrl');
   var stageIndex = document.getElementById('stageIndex');
   var stageCaption = document.getElementById('stageCaption');
+  var shotActivateHook = null;
+
+  function revealActiveTab(tab) {
+    var list = tab.parentElement;
+    if (!list || list.scrollWidth <= list.clientWidth + 1) return;
+    var tabRect = tab.getBoundingClientRect();
+    var listRect = list.getBoundingClientRect();
+    var target = list.scrollLeft;
+    if (tabRect.left < listRect.left) target += tabRect.left - listRect.left;
+    else if (tabRect.right > listRect.right) target += tabRect.right - listRect.right;
+    if (Math.abs(target - list.scrollLeft) < 1) return;
+    if (typeof list.scrollTo === 'function') {
+      list.scrollTo({ left: target, behavior: reduceMotion ? 'auto' : 'smooth' });
+    } else {
+      list.scrollLeft = target;
+    }
+  }
 
   function activateShot(tab, moveFocus) {
     var shot = tab.getAttribute('data-shot');
@@ -100,7 +117,9 @@
     if (stageUrl) stageUrl.textContent = tab.getAttribute('data-url') || '';
     if (stageIndex) stageIndex.textContent = (tab.getAttribute('data-index') || '') + ' / ' + (tab.getAttribute('data-label') || '');
     if (stageCaption) stageCaption.textContent = tab.getAttribute('data-caption') || '';
+    revealActiveTab(tab);
     if (moveFocus) tab.focus();
+    if (shotActivateHook) shotActivateHook(tab);
   }
 
   function bindTabKeyboard(tabs, activate) {
@@ -120,9 +139,122 @@
   }
 
   if (shotTabs.length) {
+    var showcase = document.querySelector('.showcase');
+    var stagePrev = document.getElementById('stagePrev');
+    var stageNext = document.getElementById('stageNext');
+    var stageAutoplay = document.getElementById('stageAutoplay');
+    var stageAutoplayLabel = stageAutoplay ? stageAutoplay.querySelector('.stage-autoplay-label') : null;
+    var AUTOPLAY_DELAY = 5000;
+    var autoplayEnabled = !reduceMotion;
+    var pointerPaused = false;
+    var focusPaused = false;
+    var showcaseInView = false;
+    var autoplayTimer = null;
+    var shotIndex = 0;
+
+    function clearAutoplayTimer() {
+      if (autoplayTimer === null) return;
+      window.clearTimeout(autoplayTimer);
+      autoplayTimer = null;
+    }
+
+    function canAutoplay() {
+      return autoplayEnabled && shotTabs.length > 1 && showcaseInView && !pointerPaused && !focusPaused && !document.hidden;
+    }
+
+    function syncAutoplayButton() {
+      if (!stageAutoplay) return;
+      var label = autoplayEnabled ? '暂停自动轮播' : '开始自动轮播';
+      stageAutoplay.classList.toggle('is-paused', !autoplayEnabled);
+      stageAutoplay.setAttribute('aria-label', label);
+      stageAutoplay.title = label;
+      if (stageAutoplayLabel) stageAutoplayLabel.textContent = autoplayEnabled ? '自动' : '已暂停';
+    }
+
+    function scheduleAutoplay() {
+      clearAutoplayTimer();
+      if (!canAutoplay()) return;
+      autoplayTimer = window.setTimeout(function () {
+        autoplayTimer = null;
+        if (!canAutoplay()) return;
+        activateShot(shotTabs[(shotIndex + 1) % shotTabs.length], false);
+      }, AUTOPLAY_DELAY);
+    }
+
+    function stepShot(delta) {
+      var next = (shotIndex + delta + shotTabs.length) % shotTabs.length;
+      activateShot(shotTabs[next], false);
+    }
+
+    shotActivateHook = function (tab) {
+      var index = shotTabs.indexOf(tab);
+      if (index >= 0) shotIndex = index;
+      scheduleAutoplay();
+    };
+
     bindTabKeyboard(shotTabs, activateShot);
-    var initialShotTab = shotTabs.filter(function (tab) { return tab.classList.contains('is-active'); })[0];
-    if (initialShotTab) activateShot(initialShotTab, false);
+    var initialShotTab = shotTabs.filter(function (tab) { return tab.classList.contains('is-active'); })[0] || shotTabs[0];
+    activateShot(initialShotTab, false);
+    syncAutoplayButton();
+
+    if (stagePrev) stagePrev.addEventListener('click', function () { stepShot(-1); });
+    if (stageNext) stageNext.addEventListener('click', function () { stepShot(1); });
+
+    if (stageAutoplay) {
+      stageAutoplay.addEventListener('click', function () {
+        autoplayEnabled = !autoplayEnabled;
+        syncAutoplayButton();
+        scheduleAutoplay();
+      });
+    }
+
+    if (showcase) {
+      showcase.addEventListener('pointerenter', function (event) {
+        if (event.pointerType === 'touch') return;
+        pointerPaused = true;
+        clearAutoplayTimer();
+      });
+      showcase.addEventListener('pointerleave', function (event) {
+        if (event.pointerType === 'touch') return;
+        pointerPaused = false;
+        scheduleAutoplay();
+      });
+      showcase.addEventListener('focusin', function (event) {
+        if (!event.target || !event.target.closest || !event.target.closest('.shot-tabs')) return;
+        var keyboardFocus = true;
+        try {
+          keyboardFocus = !!event.target.matches(':focus-visible');
+        } catch (error) {
+          keyboardFocus = true;
+        }
+        if (!keyboardFocus) return;
+        focusPaused = true;
+        clearAutoplayTimer();
+      });
+      showcase.addEventListener('focusout', function (event) {
+        if (showcase.contains(event.relatedTarget)) return;
+        if (!focusPaused) return;
+        focusPaused = false;
+        scheduleAutoplay();
+      });
+    }
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) clearAutoplayTimer(); else scheduleAutoplay();
+    });
+
+    if (showcase && 'IntersectionObserver' in window) {
+      var showcaseObserver = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          showcaseInView = entry.isIntersecting;
+          if (showcaseInView) scheduleAutoplay(); else clearAutoplayTimer();
+        });
+      }, { threshold: 0.25 });
+      showcaseObserver.observe(showcase);
+    } else {
+      showcaseInView = true;
+      scheduleAutoplay();
+    }
   }
 
   /* ---------- Quickstart code tabs ---------- */

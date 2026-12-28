@@ -36,7 +36,7 @@ qc-site/
     │   ├── row-demo.css        # 行展开原型样式
     │   └── fonts.css / tailwindcss.min.js  # 旧下载页依赖
     ├── js/
-    │   ├── demo.js             # 首页交互（菜单、截图切换、代码 Tab、reveal 等）
+    │   ├── demo.js             # 首页交互（菜单、截图轮播、代码 Tab、reveal 等）
     │   ├── releases.js         # GitHub Releases 数据层（识别、过滤、缓存、降级）
     │   ├── downloads.js        # 首页下载区渲染与交互
     │   ├── row-demo.js         # 行展开原型交互
@@ -65,6 +65,15 @@ qc-site/
 - 封面：`assets/video/quantcell-promo-poster.jpg`（取自第 2 秒品牌标题画面，1280×720，约 52KB）。
 - 使用原生 `<video controls playsinline preload="metadata">`，不自动播放；`preload` 只是给浏览器的预加载提示，实际缓冲量由浏览器与服务器决定（本地 `python3 -m http.server` 不支持 Range，可能一次拉取整个文件）。
 - 目前只提供这一份 1080p H.264/AAC MP4，未提供 WebM 或字幕轨。替换视频时保持文件名，或同步更新 `index.html` 的 `<source>` 与 `poster`，并在转码时保留 `-movflags +faststart`。
+
+## 工作台截图轮播
+
+「03 工作台」的 5 张产品截图每 5 秒自动切换：
+
+- 鼠标悬停或键盘聚焦到 Tab 时暂停自动切换；鼠标移到图片上会显示左右切换按钮，左侧 Tab 与方向键仍可手动切换。
+- 标题栏右侧的「自动 / 已暂停」按钮可显式暂停或恢复轮播；工作台滚出视口或浏览器标签页切到后台时计时暂停。
+- 系统开启“减少动态效果”（`prefers-reduced-motion: reduce`）时默认不自动轮播，仍可手动切换或点击按钮开启。
+- 逻辑位于 `assets/js/demo.js` 的 Workspace screenshot tabs / carousel 段；样式位于 `assets/css/demo.css` 的 03 Showcase 段；控制按钮为 `index.html` 中的 `#stagePrev`、`#stageNext`、`#stageAutoplay`。
 
 ## 本地预览
 

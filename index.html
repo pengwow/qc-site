@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#07090c">
   <link rel="icon" type="image/svg+xml" href="assets/images/logo.svg">
   <link rel="alternate icon" type="image/x-icon" href="assets/images/logo.ico">
-  <link rel="stylesheet" href="assets/css/demo.css?v=20261228-shots">
+  <link rel="stylesheet" href="assets/css/demo.css?v=20261228-carousel">
   <link rel="stylesheet" href="assets/css/downloads.css?v=20261228-gh">
   <script>document.documentElement.classList.add('js');</script>
 </head>
@@ -382,7 +382,14 @@
               <div class="stage-bar">
                 <div class="stage-dots" aria-hidden="true"><i></i><i></i><i></i></div>
                 <span class="stage-url" id="stageUrl">quantcell://workspace/dashboard</span>
-                <span class="stage-badge">REAL PRODUCT UI</span>
+                <div class="stage-tools">
+                  <span class="stage-badge">REAL PRODUCT UI</span>
+                  <button class="stage-autoplay" id="stageAutoplay" type="button" aria-label="暂停自动轮播" title="暂停自动轮播">
+                    <svg class="icon-pause" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 2h3v12h-3zM9.5 2h3v12h-3z"/></svg>
+                    <svg class="icon-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.2 13 8l-8.5 5.8z"/></svg>
+                    <span class="stage-autoplay-label">自动</span>
+                  </button>
+                </div>
               </div>
               <div class="stage-viewport">
                 <img class="shot-img is-active" id="panel-dashboard" data-shot="dashboard" role="tabpanel" aria-labelledby="tab-dashboard" src="assets/images/screenshots/dashboard.png" width="3200" height="2000" alt="QuantCell 首页看板：运行中策略、今日盈亏、回测数量与系统状态">
@@ -390,34 +397,18 @@
                 <img class="shot-img" id="panel-backtest" data-shot="backtest" role="tabpanel" aria-labelledby="tab-backtest" src="assets/images/screenshots/backtest.jpg" width="2508" height="1672" loading="lazy" alt="QuantCell 回测中心：策略回测列表，展开 trend_follow 的收益、回撤、胜率与权益曲线">
                 <img class="shot-img" id="panel-agent" data-shot="agent" role="tabpanel" aria-labelledby="tab-agent" src="assets/images/screenshots/agent.png" width="3200" height="2000" loading="lazy" alt="QuantCell 智能体工作台：会话、风控建议与记忆文件">
                 <img class="shot-img" id="panel-factor" data-shot="factor-analysis" role="tabpanel" aria-labelledby="tab-factor" src="assets/images/screenshots/factor-analysis.jpg" width="2508" height="1672" loading="lazy" alt="QuantCell 因子分析：ATR 相对值因子的快照详情、IC 指标与 IC 时序">
+                <button class="stage-nav stage-prev" id="stagePrev" type="button" aria-label="上一张产品截图" title="上一张">
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 2.5 4.5 8 10 13.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+                <button class="stage-nav stage-next" id="stageNext" type="button" aria-label="下一张产品截图" title="下一张">
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2.5 11.5 8 6 13.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
               </div>
             </div>
             <div class="stage-caption">
               <span class="stage-cap-no" id="stageIndex">01 / DASHBOARD</span>
               <p id="stageCaption">运行中的策略、系统状态与最近回测，在同一屏里掌握研究现场。</p>
             </div>
-          </div>
-        </div>
-
-        <div class="rowdemo-entry reveal" style="--delay:.06s">
-          <div class="rowdemo-copy">
-            <div class="rowdemo-kicker"><span class="rowdemo-dot" aria-hidden="true"></span>INLINE ROW DRILL-DOWN</div>
-            <h3>点开一行，<br>数据自己说话。</h3>
-            <p>回测中心展开 7 项关键指标与权益曲线；因子分析展开 IC 语义、胜率、覆盖率与快照。行内完成第一层判断，不离开当前列表。</p>
-          </div>
-          <div class="rowdemo-links">
-            <a class="rowdemo-link" href="row-expansion-demo.html#backtest">
-              <span class="rowdemo-link-kicker">BACKTEST CENTER</span>
-              <strong>回测中心 · 行展开</strong>
-              <span class="rowdemo-link-desc">指标面板 / 权益曲线 / 运行进度 / 失败原因</span>
-              <span class="rowdemo-link-arrow" aria-hidden="true">→</span>
-            </a>
-            <a class="rowdemo-link" href="row-expansion-demo.html#factor">
-              <span class="rowdemo-link-kicker">FACTOR LIBRARY</span>
-              <strong>因子分析 · 行展开</strong>
-              <span class="rowdemo-link-desc">IC 语义色 / ICIR / 胜率与覆盖率 / 快照</span>
-              <span class="rowdemo-link-arrow" aria-hidden="true">→</span>
-            </a>
           </div>
         </div>
       </div>
@@ -687,7 +678,6 @@ quantcell backtest run \
           <a href="#architecture">系统架构</a>
           <a href="#quickstart">快速开始</a>
           <a href="#download">下载安装包</a>
-          <a href="row-expansion-demo.html#backtest">行展开 Demo</a>
         </div>
         <div class="footer-col">
           <h4>RESOURCES</h4>
@@ -710,7 +700,7 @@ quantcell backtest run \
     </div>
   </footer>
 
-  <script src="assets/js/demo.js?v=20261228"></script>
+  <script src="assets/js/demo.js?v=20261228-carousel"></script>
   <script type="module" src="assets/js/downloads.js?v=20261228-gh"></script>
 </body>
 </html>
