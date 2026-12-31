@@ -97,12 +97,21 @@ python3 -m http.server 4173 --bind 127.0.0.1
 - 修改静态资源后，可在引用处更新查询参数（例如 `?v=20261228`）避免浏览器缓存旧文件。
  - 首页宣传片：视频与封面在 `assets/video/`，区块结构在 `index.html` 的 `#film`，样式在 `assets/css/demo.css` 的 Product film 段。
 
+## 访问统计
+
+站点使用 GoatCounter，统计脚本与上报端点为 `https://stats.quantcell.top/`：
+
+- `index.html`、`download.html`、`row-expansion-demo.html` 的 `<head>` 已加载 GoatCounter 的 `count.js`，脚本在页面加载后自动上报，无需额外初始化。
+- `demo.html` 只是跳转到 `index.html` 的兼容页，不加载统计脚本，避免一次访问被记成两次。
+- 页面没有前端路由（`row-expansion-demo.html` 的 hash 仅切换视图，不更换页面），当前不需要 SPA 路由补报钩子。
+- GoatCounter 的 `count.js` 会跳过 `localhost`、`127.0.0.1` 与 `file:`，本地预览不会计入线上统计；要排除自己的访问，可在页面 URL 后加 `#toggle-goatcounter` 关闭当前浏览器的统计。
+
 ## 当前范围
 
 - 新首页目前只有中文与暗色主题；旧下载页保留原有中英切换与主题脚本。
 - 首页下载区依赖访问者浏览器能访问 GitHub API；内网拦截或无网络时会进入错误/重试状态。
 - 仓库当前没有构建脚本、包管理器配置或自动化测试命令。
-- 站点未内置访问统计脚本。
+ - 访问统计使用 GoatCounter（`stats.quantcell.top`）；接入页面与排除规则见「访问统计」。
 
 ## 相关链接
 
